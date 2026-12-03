@@ -20,7 +20,6 @@ date: |-
 rules:
   - DOMAIN,ad.zijieapi.com,REJECT
   - DOMAIN,applog.zijieapi.com,REJECT
-  - DOMAIN-SUFFIX,-normal-lq.zijieapi.com,REJECT
   - DOMAIN-SUFFIX,dm.bytedance.com,REJECT
   - DOMAIN-SUFFIX,xlog-va.byteoversea.com,REJECT
   - DOMAIN-SUFFIX,tosv.byted.org,REJECT
