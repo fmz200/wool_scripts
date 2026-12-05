@@ -6502,7 +6502,7 @@ request if ${url} ~= /^https:\/\/gae2-spclient\.spotify\.com:443\/ad/i then reje
 # > 台铃智能
 # hostname = www.tailgdd.com
 # 开屏广告
-response if ${url} ~= /^https:\/\/www\.tailgdd\.com\/v8\/smart\/app\/config\/get$/i then response.json.replace("data", "{}")
+response if ${url} ~= /^https:\/\/www\.tailgdd\.com\/v8\/smart\/app\/config\/get$/i then response.json.replace("data", {})
 
 # > 太平洋电脑
 # hostname = mrobot.pconline.com.cn, mrobot.pcauto.com.cn, agent-count.pconline.com.cn
@@ -7630,7 +7630,7 @@ request if ${url} ~= /^https?:\/\/mbmodule-openapi\.paas\.cmbchina\.com\/graphic
 
 # > 浙里办
 # hostname = portal.zjzwfw.gov.cn
-response if ${url} ~= /^https?:\/\/portal\.zjzwfw\.gov\.cn\/app_api\/appHome\/selectStartPic/i then response.json.replace("data", "{}")
+response if ${url} ~= /^https?:\/\/portal\.zjzwfw\.gov\.cn\/app_api\/appHome\/selectStartPic/i then response.json.replace("data", {})
 
 # > 正气助手
 # hostname = apio.zhengqi100.com
