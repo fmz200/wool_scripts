@@ -83,22 +83,29 @@ function singIn(token) {
   // 获取当前时间的时间戳
   const currentTimeStamp = new Date().getTime();
   let options = {
-    url: `https://xxyx-client-api.xiaoxiaoyouxuan.com/client/energy/mall/signIn`,
+    url: `https://xxyx-client-api.xiaoxiaoyouxuan.com/client/energy/mall/v2/signIn`,
     headers: {
       'xx-time': `${currentTimeStamp}`,
       'xx-token': `${token}`,
-      'xx-version': `20480`,
+      'xx-version': `30705`,
       'xx-platform': `ios`,
-      'User-Agent': `XiaoXiaoYouXuan/20480 CFNetwork/3826.400.120 Darwin/24.3.0`,
+      'xx-device-manufacture': `Apple`,
+      'User-Agent': `XiaoXiaoYouXuan/30705 CFNetwork/3896.300.71.2.4 Darwin/27.3.0`,
       'Content-Type': `application/json;charset=utf-8`,
       'Host': `xxyx-client-api.xiaoxiaoyouxuan.com`
     },
-    body: `{"platform":"ios"}`,
+    body: `{}`,
   };
 
   return $.http.post(options).then((resp) => {
     $.log("接收到响应体：" + resp.body);
     let rsp_body = JSON.parse(resp.body);
+    if (rsp_body.success) {
+      const d = rsp_body.data || {};
+      $.log(`签到成功：+${d.totalEnergy ?? d.baseEnergy ?? 0}能量（连续${d.continuousDays ?? '-'}天）`);
+    } else {
+      $.log("签到失败：" + (rsp_body.msg || '未知原因'));
+    }
     return rsp_body.success;
   }).catch((err) => {
     $.log("🔴请求失败!", err);
@@ -115,9 +122,10 @@ function getTaskList(token) {
     headers: {
       'xx-time': `${currentTimeStamp}`,
       'xx-token': `${token}`,
-      'xx-version': `20480`,
+      'xx-version': `30705`,
       'xx-platform': `ios`,
-      'User-Agent': `XiaoXiaoYouXuan/20480 CFNetwork/3826.400.120 Darwin/24.3.0`,
+      'xx-device-manufacture': `Apple`,
+      'User-Agent': `XiaoXiaoYouXuan/30705 CFNetwork/3896.300.71.2.4 Darwin/27.3.0`,
       'Content-Type': `application/json;charset=utf-8`,
       'Host': `xxyx-client-api.xiaoxiaoyouxuan.com`
     },
@@ -142,9 +150,10 @@ function completeTask(token, taskId) {
     url: `https://xxyx-client-api.xiaoxiaoyouxuan.com/client/energy/mall/completeTask/${taskId}?`,
     headers: {
       'xx-token': `${token}`,
-      'xx-version': `20480`,
+      'xx-version': `30705`,
       'xx-platform': `ios`,
-      'User-Agent': `XiaoXiaoYouXuan/20480 CFNetwork/3826.400.120 Darwin/24.3.0`,
+      'xx-device-manufacture': `Apple`,
+      'User-Agent': `XiaoXiaoYouXuan/30705 CFNetwork/3896.300.71.2.4 Darwin/27.3.0`,
       'Content-Type': `application/json;charset=utf-8`,
       'Host': `xxyx-client-api.xiaoxiaoyouxuan.com`
     },
