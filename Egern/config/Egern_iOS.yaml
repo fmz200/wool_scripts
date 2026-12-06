@@ -242,16 +242,6 @@ policy_groups:
     icon: https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/SubStore.png
     hidden: false
 rules:
-- rule_set:
-    name: 腾讯视频去广告@奶思
-    match: https://github.com/fmz200/wool_scripts/raw/main/Loon/rule/TencentVideo.list
-    policy: REJECT
-    disabled: false
-- rule_set:
-    name: 广告拦截合集@奶思
-    match: https://github.com/fmz200/wool_scripts/raw/main/Loon/rule/rejectAd.list
-    policy: REJECT
-    disabled: false
 - domain_suffix:
     match: boxjs.com
     policy: 兜底策略
