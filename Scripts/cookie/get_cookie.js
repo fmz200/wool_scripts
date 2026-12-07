@@ -23,6 +23,112 @@ for (const headerField in req_headers) {
 }
 console.log("遍历头部对象并打印每个字段和值结束🍓");
 
+function pickCheryAccessToken(url, headers) {
+  const plain = url.match(/access_token=([^&]*)/);
+  if (plain && plain[1]) return decodeURIComponent(plain[1]);
+  const authorization = (headers && (headers["authorization"] || headers["Authorization"])) || "";
+  const bearer = authorization.replace(/^Bearer\s+/i, "");
+  if (bearer && !bearer.includes(".")) return bearer;
+  const enc = url.match(/[?&]encryptParam=([^&]*)/);
+  if (!enc) return "";
+  try {
+    const query = decryptCheryParam(decodeURIComponent(enc[1]));
+    const match = query.match(/access_token=([^&]*)/);
+    return match ? match[1] : "";
+  } catch (e) {
+    console.log("奇瑞 encryptParam 解密失败", e);
+    return "";
+  }
+}
+
+const CHERY_AES_SBOX = [99,124,119,123,242,107,111,197,48,1,103,43,254,215,171,118,202,130,201,125,250,89,71,240,173,212,162,175,156,164,114,192,183,253,147,38,54,63,247,204,52,165,229,241,113,216,49,21,4,199,35,195,24,150,5,154,7,18,128,226,235,39,178,117,9,131,44,26,27,110,90,160,82,59,214,179,41,227,47,132,83,209,0,237,32,252,177,91,106,203,190,57,74,76,88,207,208,239,170,251,67,77,51,133,69,249,2,127,80,60,159,168,81,163,64,143,146,157,56,245,188,182,218,33,16,255,243,210,205,12,19,236,95,151,68,23,196,167,126,61,100,93,25,115,96,129,79,220,34,42,144,136,70,238,184,20,222,94,11,219,224,50,58,10,73,6,36,92,194,211,172,98,145,149,228,121,231,200,55,109,141,213,78,169,108,86,244,234,101,122,174,8,186,120,37,46,28,166,180,198,232,221,116,31,75,189,139,138,112,62,181,102,72,3,246,14,97,53,87,185,134,193,29,158,225,248,152,17,105,217,142,148,155,30,135,233,206,85,40,223,140,161,137,13,191,230,66,104,65,153,45,15,176,84,187,22];
+const CHERY_AES_INV = new Uint8Array(256);
+CHERY_AES_SBOX.forEach((v, i) => CHERY_AES_INV[v] = i);
+const CHERY_AES_RCON = [0, 1, 2, 4, 8, 16, 32, 64, 128, 27, 54];
+const CHERY_AES_KEY = "vVfnp9ozfDQyonMKuqgZUWjtdV+7PtBqtMCwJqz2HKQ=";
+
+function cheryAesXt(a) { return ((a << 1) & 255) ^ (a & 128 ? 27 : 0); }
+function cheryAesMul(a, b) {
+  let p = 0;
+  for (let i = 0; i < 8; i++) {
+    if (b & 1) p ^= a;
+    a = cheryAesXt(a);
+    b >>= 1;
+  }
+  return p;
+}
+function cheryAesExpand(key) {
+  const w = new Uint8Array(240);
+  w.set(key);
+  let bytes = 32, rcon = 1;
+  while (bytes < 240) {
+    let t = [w[bytes - 4], w[bytes - 3], w[bytes - 2], w[bytes - 1]];
+    if (bytes % 32 === 0) {
+      t = [CHERY_AES_SBOX[t[1]], CHERY_AES_SBOX[t[2]], CHERY_AES_SBOX[t[3]], CHERY_AES_SBOX[t[0]]];
+      t[0] ^= CHERY_AES_RCON[rcon++];
+    } else if (bytes % 32 === 16) {
+      t = [CHERY_AES_SBOX[t[0]], CHERY_AES_SBOX[t[1]], CHERY_AES_SBOX[t[2]], CHERY_AES_SBOX[t[3]]];
+    }
+    for (let i = 0; i < 4; i++) w[bytes] = w[bytes - 32] ^ t[i], bytes++;
+  }
+  return w;
+}
+function cheryAesDecBlock(block, w) {
+  const s = new Uint8Array(block);
+  for (let i = 0; i < 16; i++) s[i] ^= w[14 * 16 + i];
+  for (let round = 13; round >= 1; round--) {
+    const sh = new Uint8Array(16);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) sh[c * 4 + r] = s[((c - r + 4) % 4) * 4 + r];
+    for (let i = 0; i < 16; i++) sh[i] = CHERY_AES_INV[sh[i]];
+    const off = round * 16;
+    for (let i = 0; i < 16; i++) sh[i] ^= w[off + i];
+    for (let c = 0; c < 4; c++) {
+      const i = c * 4;
+      const a = sh[i], b = sh[i + 1], cc = sh[i + 2], d = sh[i + 3];
+      s[i] = cheryAesMul(a, 14) ^ cheryAesMul(b, 11) ^ cheryAesMul(cc, 13) ^ cheryAesMul(d, 9);
+      s[i + 1] = cheryAesMul(a, 9) ^ cheryAesMul(b, 14) ^ cheryAesMul(cc, 11) ^ cheryAesMul(d, 13);
+      s[i + 2] = cheryAesMul(a, 13) ^ cheryAesMul(b, 9) ^ cheryAesMul(cc, 14) ^ cheryAesMul(d, 11);
+      s[i + 3] = cheryAesMul(a, 11) ^ cheryAesMul(b, 13) ^ cheryAesMul(cc, 9) ^ cheryAesMul(d, 14);
+    }
+  }
+  const sh = new Uint8Array(16);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) sh[c * 4 + r] = s[((c - r + 4) % 4) * 4 + r];
+  for (let i = 0; i < 16; i++) s[i] = CHERY_AES_INV[sh[i]] ^ w[i];
+  return s;
+}
+function cheryB64ToBytes(s) {
+  s = s.replace(/-/g, "+");
+  s += "=".repeat((4 - s.length % 4) % 4);
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function decryptCheryParam(enc) {
+  const raw = cheryB64ToBytes(enc);
+  const keyBin = atob(CHERY_AES_KEY);
+  const key = new Uint8Array(keyBin.length);
+  for (let i = 0; i < keyBin.length; i++) key[i] = keyBin.charCodeAt(i);
+  const w = cheryAesExpand(key);
+  const out = new Uint8Array(raw.length - 16);
+  let prev = raw.subarray(0, 16);
+  for (let off = 16; off < raw.length; off += 16) {
+    const block = raw.subarray(off, off + 16);
+    const dec = cheryAesDecBlock(block, w);
+    for (let i = 0; i < 16; i++) out[off - 16 + i] = dec[i] ^ prev[i];
+    prev = block;
+  }
+  let n = out.length;
+  const pad = out[n - 1];
+  if (pad > 0 && pad <= 16) n -= pad;
+  const data = out.subarray(0, n);
+  if (typeof TextDecoder !== "undefined") return new TextDecoder().decode(data);
+  let text = "";
+  for (let i = 0; i < data.length; i++) text += String.fromCharCode(data[i]);
+  return text;
+}
+
+
 try {
 
   /**
@@ -47,19 +153,17 @@ try {
   
   /**
    * 奇瑞汽车App
-   * 手机APP进入"我的"页面，即可获取cookie
+   * 手机APP进入"我的"页面，即可获取 token
+   * 3.8.x 起 URL 只有 encryptParam，access_token 在密文里，明文正则取不到
    * @keyword fmz200_chery_account
    */
   if (req_url.includes("/web/user/current/details?")) {
-    // 使用正则表达式匹配
-    const regex = /access_token=([^&]*)/;
-    // 执行正则表达式匹配
-    let match = req_url.match(regex);
-    // 匹配结果存储在数组的第二个元素中
-    const access_token = match ? match[1] : "";
+    const access_token = pickCheryAccessToken(req_url, req_headers);
     console.log(`获取到access_token：${access_token}`);
     let rsp_data = JSON.parse(rsp_body);
-    if (rsp_data.data?.accountId) {
+    if (!access_token) {
+      $.notify('奇瑞汽车App 获取token失败', '', '未能从 encryptParam 解出 access_token');
+    } else if (rsp_data.data?.accountId) {
       let accountId = rsp_data.data.accountId;
       let avatarUrl = rsp_data.data.avatarUrl;
       let displayName = rsp_data.data.displayName;
