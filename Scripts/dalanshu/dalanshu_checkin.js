@@ -66,13 +66,13 @@ async function startTasks() {
     awarded_xp = body.data?.awarded_xp;
     total_xp = body.data?.total_xp;
     level = body.data?.level;
-    msg = `签到成功，本次获取${awarded_xp}经验，总经验值${total_xp}，当前等级${level}`;
+    msg = `【签到成功】本次获取${awarded_xp}经验，总经验值${total_xp}，当前等级${level}`;
   } else {
     msg = body?.msg || "签到失败";
     $.exitCode = 1;
   }
   
-  const subMsg = `[${msg}]`;
+  const subMsg = `${msg}`;
   if (isNode) {
     $.nodeNotifyMsg.push(subMsg);
   } else {
