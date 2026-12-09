@@ -35,8 +35,3 @@ http:
       binary-mode: true
       timeout: 60
 
-script-providers:
-  "caiyun_11":
-    url: http://script.hub/convert/_start_/https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json/_end_/caiyun.json?type=mock&target-app=stash-stoverride&headers=
-    interval: 86400
-

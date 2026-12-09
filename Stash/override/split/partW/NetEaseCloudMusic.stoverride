@@ -93,6 +93,6 @@ http:
 
 script-providers:
   "NetEaseCloudMusic_mian_28":
-    url: https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js
+    url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js
     interval: 86400
 

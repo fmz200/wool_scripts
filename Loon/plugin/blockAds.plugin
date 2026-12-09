@@ -4672,7 +4672,6 @@ request if ${url} ~= /^https?:\/\/api3\.cls\.cn\/v1\/boot\/ad/i then reject(404)
 # > 彩云天气
 # hostname = wrapper.cyapi.cn, api.caiyunapp.com, starplucker.cyapi.cn
 request if ${url} ~= /^https?:\/\/api\.caiyunapp\.com\/v1\/activity/i then reject_dict(200)
-response if ${url} ~= /^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\?/i then response.body.mock_file("json", "https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json", 200)
 
 # > 菜鸟裹裹
 # hostname = cn-acs.m.cainiao.com, amdc.m.taobao.com
@@ -8373,27 +8372,27 @@ response if ${url} ~= /^https?:\/\/dict\.youdao\.com\/(homepage\/promotion|cours
 # > 网易云音乐
 # hostname = interface.music.163.com, interface3.music.163.com, ipv4.music.163.com, interface9.music.163.com
 # mian | 热推、有话想说、分享一下、歌曲下的祝福等小提示去除 ｜ 评论区 乐迷、星评等级 关注 等 图标去除
-response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/(batch|v\d\/resource\/comment\/floor\/get)/i then script("https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js") with tag="ne_mian", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/(batch|v\d\/resource\/comment\/floor\/get)/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js") with tag="ne_mian", timeout=20, requires_body=true, binary_body_mode=true
 
 # 伪vip
-#http-response ^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/(music-vip-membership\/client\/vip\/info|vipnewcenter\/app\/resource\/newaccountpage) script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=true, binary-body-mode=true, timeout=20, tag=ne_vip
+#http-response ^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/(music-vip-membership\/client\/vip\/info|vipnewcenter\/app\/resource\/newaccountpage) script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js, requires-body=true, binary-body-mode=true, timeout=20, tag=ne_vip
 
 # tab
-response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/link\/home\/framework\/tab/i then script("https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js", {${MY}, ${DT}, ${FX}}) with tag="ne_tab", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/link\/home\/framework\/tab/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js", {${MY}, ${DT}, ${FX}}) with tag="ne_tab", timeout=20, requires_body=true, binary_body_mode=true
 # 推荐 | home | 主页
-response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/(homepage\/block\/page|link\/page\/rcmd\/(resource\/show|block\/resource\/multi\/refresh))/i then script("https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js", {${PRGG}, ${PRRK}, ${PRDRD}, ${PRSCVPT}, ${PRST}, ${PRRR}, ${HMPR}, ${PRMST}, ${PRCN}}) with tag="ne_home", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/(homepage\/block\/page|link\/page\/rcmd\/(resource\/show|block\/resource\/multi\/refresh))/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js", {${PRGG}, ${PRRK}, ${PRDRD}, ${PRSCVPT}, ${PRST}, ${PRRR}, ${HMPR}, ${PRMST}, ${PRCN}}) with tag="ne_home", timeout=20, requires_body=true, binary_body_mode=true
 
 # 发现
-response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/link\/page\/discovery\/resource\/show/i then script("https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js") with tag="ne_fx", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/link\/page\/discovery\/resource\/show/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js") with tag="ne_fx", timeout=20, requires_body=true, binary_body_mode=true
 
 # effect
-# http-response ^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/song\/play\/more\/list\/v\d script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=true, binary-body-mode=true, timeout=20, tag=ne_effect
+# http-response ^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/song\/play\/more\/list\/v\d script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js, requires-body=true, binary-body-mode=true, timeout=20, tag=ne_effect
 
 # 我的 MyPageBar ad
-response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/link\/position\/show\/resource/i then script("https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js") with tag="ne_mybarad", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/link\/position\/show\/resource/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js") with tag="ne_mybarad", timeout=20, requires_body=true, binary_body_mode=true
 
 # 显示未关注你
-response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/user\/follow\/users\/mixed\/get/i then script("https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js") with tag="ne_foll", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/x?e?api\/user\/follow\/users\/mixed\/get/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/wyy/wyy.js") with tag="ne_foll", timeout=20, requires_body=true, binary_body_mode=true
 
 # > 微信解除链接限制
 # hostname = weixin110.qq.com, security.wechat.com
