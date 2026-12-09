@@ -34,11 +34,22 @@ async function getFilesInDir(dir, ext, rootDir = dir) {
 }
 
 /**
- * 从拆分文件内容提取 #!name 字段
+ * 从拆分文件内容提取显示名：
+ * - Surge/Loon/QX/Shadowrocket: #!name=
+ * - Stash YAML: name: |- / name:
  */
-function extractName(content) {
+function defaultExtractName(content) {
   const m = content.match(/^#!name=(.+)$/m);
-  return m ? m[1].trim() : '';
+  if (m) return m[1].trim();
+
+  const yamlBlock = content.match(/^name:\s*\|-?\s*\n[ \t]+(.+)$/m);
+  if (yamlBlock) return yamlBlock[1].trim();
+
+  const yamlInline = content.match(/^name:\s*(.+)$/m);
+  if (yamlInline) {
+    return yamlInline[1].trim().replace(/^["']|["']$/g, '');
+  }
+  return '';
 }
 
 /**
@@ -85,6 +96,9 @@ async function syncDb(cfg) {
     repoRawBase,
     splitRelPath,
     buildImportUrl = (rawUrl) => rawUrl,
+    buildRawUrl = null,
+    extractName = defaultExtractName,
+    skipFile = null,
     log = (...args) => console.log(...args)
   } = cfg;
 
@@ -99,6 +113,7 @@ async function syncDb(cfg) {
 
   try {
     let upserted = 0;
+    let skipped = 0;
     for (const { fullPath, relPath } of files) {
       const ruleName = path.basename(fullPath, outputExt);
       // 优先复用库中已有的规范名（大小写不敏感），避免磁盘小写名与库中大写名产生双行
@@ -108,10 +123,16 @@ async function syncDb(cfg) {
       currentNames.add(ruleName.toLowerCase());
 
       const content = await fs.readFile(fullPath, 'utf-8');
+      if (typeof skipFile === 'function' && skipFile(content, { fullPath, relPath, ruleName })) {
+        skipped++;
+        continue;
+      }
       const cnName = extractName(content) || ruleName;
       const part = extractPart(relPath);
 
-      const rawUrl = `${repoRawBase}/part${part}/${ruleName}${outputExt}`;
+      const rawUrl = typeof buildRawUrl === 'function'
+        ? buildRawUrl({ repoRawBase, part, ruleName, outputExt, relPath, fullPath, cnName })
+        : `${repoRawBase}/part${part}/${ruleName}${outputExt}`;
       const importUrl = buildImportUrl(rawUrl, cnName);
 
       const upsertCols = [rawCol, importCol];
@@ -167,7 +188,7 @@ async function syncDb(cfg) {
       cleaned++;
     }
 
-    log(`[syncDb] ${splitRelPath}: upsert ${upserted} 行，清理缺失 ${cleaned} 行`);
+    log(`[syncDb] ${splitRelPath}: upsert ${upserted} 行，跳过 ${skipped} 行，清理缺失 ${cleaned} 行`);
   } finally {
     await new Promise((resolve) => db.close(resolve));
   }

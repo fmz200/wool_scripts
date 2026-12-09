@@ -20,6 +20,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const yaml = require('js-yaml');
 
 const baseDir = process.env.WOOL_MERGE_BASE_DIR
   ? path.resolve(process.env.WOOL_MERGE_BASE_DIR)
@@ -56,6 +57,13 @@ const PLATFORMS = {
     splitExt: '.srmodule',
     mergedFile: ['Shadowrocket', 'module', 'blockAds.srmodule'],
     hasSections: true,
+  },
+  stash: {
+    name: 'Stash',
+    splitDir: ['Stash', 'override', 'split'],
+    splitExt: '.stoverride',
+    mergedFile: ['Stash', 'override', 'blockAds.stoverride'],
+    format: 'stash-yaml',
   },
 };
 
@@ -200,12 +208,169 @@ function diffMultiset(splitArr, mergedArr, allowList = []) {
   return { contentDiff, onlySplit, onlyMerged };
 }
 
+// ==================== Stash YAML 验证 ====================
+
+function asArray(value) {
+  if (value == null) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function stableStringify(value) {
+  if (value == null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((v) => stableStringify(v)).join(',')}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
+}
+
+function extractStashPayload(doc) {
+  const rules = asArray(doc && doc.rules).map((x) => normalize(String(x)));
+  const http = (doc && doc.http) || {};
+  const rewrites = [];
+  for (const key of ['url-rewrite', 'header-rewrite', 'body-rewrite']) {
+    for (const item of asArray(http[key])) {
+      rewrites.push(normalize(String(item)));
+    }
+  }
+  for (const item of asArray(http.script)) {
+    rewrites.push(normalize(stableStringify(item)));
+  }
+  for (const item of asArray(http['force-http-engine'])) {
+    rewrites.push(normalize(`force-http-engine:${item}`));
+  }
+  const hosts = new Set(asArray(http.mitm).map((h) => String(h).trim()).filter(Boolean));
+  const providers = Object.keys((doc && doc['script-providers']) || {});
+  return { rules, rewrites, hosts, providers };
+}
+
+function hasStashContent(doc) {
+  if (!doc || doc.error != null) return false;
+  const payload = extractStashPayload(doc);
+  return payload.rules.length + payload.rewrites.length + payload.hosts.size + payload.providers.length > 0;
+}
+
+async function verifyStash(config) {
+  const splitDir = path.join(baseDir, ...config.splitDir);
+  const mergedFile = path.join(baseDir, ...config.mergedFile);
+  console.log(`\n================ ${config.name} ================`);
+
+  const files = getAllFiles(splitDir, config.splitExt);
+  console.log(`split 文件数: ${files.length}`);
+
+  const splitRules = [];
+  const splitRewrites = [];
+  const splitHostnames = new Set();
+  const splitProviders = [];
+  const splitNames = new Set();
+  const splitNameToDoc = new Map();
+  let splitEmpty = 0;
+  let splitError = 0;
+
+  for (const f of files) {
+    let doc;
+    try {
+      doc = yaml.load(fs.readFileSync(f, 'utf-8'));
+    } catch (_) {
+      continue;
+    }
+    if (!doc || typeof doc !== 'object') continue;
+    if (doc.error != null) {
+      splitError++;
+      continue;
+    }
+    const name = doc.name != null ? String(doc.name).trim() : path.basename(f, config.splitExt);
+    splitNames.add(name);
+    splitNameToDoc.set(name, doc);
+    const payload = extractStashPayload(doc);
+    splitRules.push(...payload.rules);
+    splitRewrites.push(...payload.rewrites);
+    for (const h of payload.hosts) splitHostnames.add(h);
+    splitProviders.push(...payload.providers);
+    if (!hasStashContent(doc)) splitEmpty++;
+  }
+
+  const mergedDoc = yaml.load(fs.readFileSync(mergedFile, 'utf-8'));
+  const mergedPayload = extractStashPayload(mergedDoc);
+
+  // Stash 合集是扁平 YAML，不按 APP 块标注；APP 覆盖率用「有内容的 split 是否都能在合集内容里找到」代替名称列表
+  console.log(`\n[APP] split unique=${splitNames.size}, error=${splitError}, 空APP=${splitEmpty}`);
+  const realMissingApps = [...splitNames].filter((n) => {
+    const doc = splitNameToDoc.get(n);
+    if (!hasStashContent(doc)) return false;
+    const payload = extractStashPayload(doc);
+    // 任一规则/重写/mitm 能在合集中找到即视为覆盖；纯 script-providers 另计
+    const ruleOk = payload.rules.every((r) => mergedPayload.rules.includes(r));
+    const rewriteOk = payload.rewrites.every((r) => mergedPayload.rewrites.includes(r));
+    const hostOk = [...payload.hosts].every((h) => mergedPayload.hosts.has(h));
+    const providerOk = payload.providers.every((p) => mergedPayload.providers.includes(p));
+    return !(ruleOk && rewriteOk && hostOk && providerOk);
+  });
+  if (realMissingApps.length > 0) {
+    console.log(`  ❌ 内容未完全进入合集的 APP (${realMissingApps.length}): ${realMissingApps.slice(0, 15).join(', ')}${realMissingApps.length > 15 ? ' ...' : ''}`);
+  } else {
+    console.log(`  ✅ 无遗漏 APP 内容`);
+  }
+
+  // Stash 合集对完全相同的规则/重写做了去重，验证时按 unique 集合对比
+  const splitAll = [...new Set(splitRules.concat(splitRewrites))];
+  const mergedAll = [...new Set(mergedPayload.rules.concat(mergedPayload.rewrites))];
+  const { contentDiff, onlySplit, onlyMerged } = diffMultiset(splitAll, mergedAll);
+  console.log(`\n[规则] split(unique)=${splitAll.length}, merged(unique)=${mergedAll.length}, 内容差异=${contentDiff}`);
+  if (contentDiff === 0) {
+    console.log(`  ✅ 规则完全一致`);
+  } else {
+    console.log(`  ❌ 存在 ${contentDiff} 行内容差异`);
+    if (onlySplit.length > 0) {
+      console.log(`  仅 split 有 (${onlySplit.length} 条):`);
+      for (const x of onlySplit.slice(0, 8)) console.log(`    -(${x.diff}) ${x.line.substring(0, 80)}`);
+    }
+    if (onlyMerged.length > 0) {
+      console.log(`  仅 merged 有 (${onlyMerged.length} 条):`);
+      for (const x of onlyMerged.slice(0, 8)) console.log(`    +(${x.diff}) ${x.line.substring(0, 80)}`);
+    }
+  }
+
+  const missingHosts = [...splitHostnames].filter((h) => !mergedPayload.hosts.has(h));
+  const extraHosts = [...mergedPayload.hosts].filter((h) => !splitHostnames.has(h));
+  console.log(`\n[Hostname] split并集=${splitHostnames.size}, merged=${mergedPayload.hosts.size}`);
+  if (missingHosts.length === 0 && extraHosts.length === 0) {
+    console.log(`  ✅ hostname 完全一致`);
+  } else {
+    if (missingHosts.length > 0) {
+      console.log(`  ❌ merged 缺少 hostname (${missingHosts.length}): ${missingHosts.slice(0, 10).join(', ')}${missingHosts.length > 10 ? ' ...' : ''}`);
+    }
+    if (extraHosts.length > 0) {
+      console.log(`  ⚠️ merged 多出 hostname (${extraHosts.length}): ${extraHosts.slice(0, 10).join(', ')}${extraHosts.length > 10 ? ' ...' : ''}`);
+    }
+  }
+
+  const splitProvSet = new Set(splitProviders);
+  const mergedProvSet = new Set(mergedPayload.providers);
+  const missingProv = [...splitProvSet].filter((p) => !mergedProvSet.has(p));
+  const extraProv = [...mergedProvSet].filter((p) => !splitProvSet.has(p));
+  console.log(`\n[script-providers] split并集=${splitProvSet.size}, merged=${mergedProvSet.size}`);
+  if (missingProv.length === 0 && extraProv.length === 0) {
+    console.log(`  ✅ script-providers 完全一致`);
+  } else {
+    if (missingProv.length > 0) {
+      console.log(`  ❌ merged 缺少 (${missingProv.length}): ${missingProv.slice(0, 10).join(', ')}${missingProv.length > 10 ? ' ...' : ''}`);
+    }
+    if (extraProv.length > 0) {
+      console.log(`  ⚠️ merged 多出 (${extraProv.length}): ${extraProv.slice(0, 10).join(', ')}${extraProv.length > 10 ? ' ...' : ''}`);
+    }
+  }
+}
+
 // ==================== 单平台验证 ====================
 
 async function verifyPlatform(key) {
   const config = PLATFORMS[key];
   if (!config) {
     console.error(`[ERROR] 未知平台: ${key}`);
+    return;
+  }
+
+  if (config.format === 'stash-yaml') {
+    await verifyStash(config);
     return;
   }
 
