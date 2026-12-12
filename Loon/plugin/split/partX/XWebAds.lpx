@@ -4,13 +4,14 @@
 #!icon=https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/X.png
 #!tag=奶思的模块
 #!homepage=https://github.com/fmz200/wool_scripts
-#!raw-url=https://github.com/fmz200/wool_scripts/raw/main/QuantumultX/rewrite/XWebAds.snippet
+#!raw-url=https://github.com/fmz200/wool_scripts/raw/main/Loon/plugin/split/partX/XWebAds.lpx
 #!tg-channel=https://t.me/inaisi
 #!tag=去广告, X, 奶思
 #!system=iOS, iPadOS
 #!date=2026-04-26 09:30:00
 
+[Script]
+http-response ^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail) script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js, requires-body=true, tag=X网页版去广告
 
-^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail) url script-response-body https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js
-
+[MITM]
 hostname = x.com

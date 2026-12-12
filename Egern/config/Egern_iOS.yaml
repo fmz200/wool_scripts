@@ -416,11 +416,6 @@ mitm:
     - gist.githubusercontent.com
     - github.com
 modules:
-- url: https://raw.githubusercontent.com/fmz200/wool_scripts/refs/heads/main/Surge/module/XWebAds.module
-  enabled: true
-- name: 微博去广告&净化
-  url: https://github.com/fmz200/wool_scripts/raw/main/Surge/module/weibo.module
-  enabled: true
 - name: 广告拦截&净化合集
   url: https://github.com/fmz200/wool_scripts/raw/main/Surge/module/blockAds.module
   enabled: true
