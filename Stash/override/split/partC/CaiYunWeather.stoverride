@@ -27,11 +27,3 @@ http:
   url-rewrite:
     - >-
       ^https?:\/\/api\.caiyunapp\.com\/v1\/activity - reject-dict
-
-  script:
-    - match: ^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\?
-      name: "caiyun_11"
-      type: request
-      binary-mode: true
-      timeout: 60
-

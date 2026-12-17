@@ -6966,12 +6966,6 @@ http:
       require-body: true
       timeout: 60
 
-    - match: ^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\?
-      name: "caiyun_11"
-      type: request
-      timeout: 60
-      binary-mode: true
-
     - match: ^https?:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch$
       name: "菜鸟裹裹_26"
       type: response
