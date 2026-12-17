@@ -50,6 +50,8 @@ const PLATFORMS = {
     splitExt: '.sgmodule',
     mergedFile: ['Surge', 'module', 'blockAds.module'],
     hasSections: true,
+    // Surge 对「IP 规则排在域名规则之前且缺少 no-resolve」会告警，可能触发多余 DNS 请求
+    auditNoResolve: true,
   },
   shadowrocket: {
     name: 'Shadowrocket',
@@ -411,8 +413,9 @@ async function verifyPlatform(key) {
 
   const mergedNames = new Set();
   for (const line of mergedContent.split('\n')) {
-    const m = line.match(/^# > (.+)$/);
-    if (m) mergedNames.add(m[1].trim());
+    // 文件可能是 CRLF，先 trim 去掉行尾 \r，否则 /^# > (.+)$/ 匹配不到
+    const m = line.trim().match(/^# > (.+)$/);
+    if (m) mergedNames.add(m[1]);
   }
 
   // 4. APP 名称验证
@@ -470,6 +473,72 @@ async function verifyPlatform(key) {
       console.log(`  \u26A0\uFE0F merged \u591A\u51FA hostname (${extraHosts.length}): ${extraHosts.slice(0, 10).join(', ')}${extraHosts.length > 10 ? ' ...' : ''}`);
     }
   }
+
+  // 7. IP \u89C4\u5219 no-resolve \u5BA1\u8BA1
+  if (config.auditNoResolve) {
+    const { total, bad } = auditNoResolve(files, mergedFile);
+    console.log(`\n[IP\u89C4\u5219] IP-CIDR/IP-CIDR6 \u5171 ${total} \u6761\uFF0C\u68C0\u67E5 no-resolve`);
+    if (bad.length > 0) {
+      process.exitCode = 1;
+      console.log(`  \u274C \u7F3A\u5C11 no-resolve (${bad.length})\uFF0CSurge \u4F1A\u544A\u8B66"\u53EF\u80FD\u89E6\u53D1\u4E0D\u5FC5\u8981\u7684DNS\u8BF7\u6C42":`);
+      for (const b of bad.slice(0, 10)) {
+        console.log(`    - ${path.relative(baseDir, b.file)}:${b.lineNo} ${b.line.substring(0, 80)}`);
+      }
+    } else {
+      console.log(`  \u2705 \u5168\u90E8\u5E26 no-resolve`);
+    }
+  }
+}
+
+// ==================== IP 规则 no-resolve 审计 ====================
+
+/**
+ * 审计 IP-CIDR / IP-CIDR6 规则是否带 no-resolve。
+ *
+ * 背景：Surge 自上而下匹配规则。IP 规则若排在域名规则之前，Surge 为了拿到目标 IP
+ * 可能先做一次 DNS 解析，随后又走域名规则，从而产生"不必要的 DNS 请求"并弹出告警：
+ *   "该IP规则被置于了一条域名规则之前……请考虑加上 no-resolve 参数或者将这个规则移到最后"
+ * 加上 no-resolve 后改为在连接阶段按目标地址匹配，不再为此发起 DNS 解析。
+ *
+ * 这里同时检查 split 源文件与合并产物（合并文件是生成的，源文件才是权威来源）。
+ * @returns {{total: number, bad: Array<{file: string, lineNo: number, line: string}>}}
+ */
+function auditNoResolve(splitFiles, mergedFile) {
+  const bad = [];
+  let total = 0;
+
+  const scanFile = (filePath, content) => {
+    const lines = content.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (!t || t.startsWith('#')) continue;
+      if (!/IP-CIDR6?/i.test(t)) continue;
+
+      // 兼容两类写法：
+      //   顶层规则  IP-CIDR,1.2.3.4/32,REJECT,no-resolve
+      //   复合规则  AND,((IP-CIDR,1.2.3.4/32,no-resolve),(DEST-PORT,6443)),REJECT
+      const subRules = [];
+      if (/^IP-CIDR6?\s*,/i.test(t)) {
+        subRules.push(t);
+      } else {
+        const re = /IP-CIDR6?\s*,[^)]*/gi;
+        let m;
+        while ((m = re.exec(t))) subRules.push(m[0]);
+      }
+
+      for (const sub of subRules) {
+        total++;
+        if (!/no-resolve/i.test(sub)) {
+          bad.push({ file: filePath, lineNo: i + 1, line: t });
+        }
+      }
+    }
+  };
+
+  for (const f of splitFiles) scanFile(f, fs.readFileSync(f, 'utf-8'));
+  if (fs.existsSync(mergedFile)) scanFile(mergedFile, fs.readFileSync(mergedFile, 'utf-8'));
+
+  return { total, bad };
 }
 
 // ==================== 入口 ====================
