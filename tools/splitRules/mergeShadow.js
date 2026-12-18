@@ -137,7 +137,8 @@ function parseModule(content, relativeDir) {
   const category = relativeDir.replace(/^part/, '') || '!!';
 
   const sections = new Map();
-  const lines = content.split('\n');
+  // 拆分文件为 CRLF 换行，按 \r?\n 切分，避免行尾 \r 影响段落识别
+  const lines = content.split(/\r?\n/);
   let currentSection = null;
 
   for (const line of lines) {

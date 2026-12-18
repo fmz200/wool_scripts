@@ -126,7 +126,8 @@ function isRealFilterText(text) {
  */
 function parseSplitFile(content, relativeDir) {
   const header = {};
-  const lines = content.split('\n');
+  // 拆分文件为 CRLF 换行，按 \r?\n 切分，避免行尾 \r 影响 #! 头解析
+  const lines = content.split(/\r?\n/);
   const filterLines = [];
   const rewriteLines = [];
   let hosts = [];

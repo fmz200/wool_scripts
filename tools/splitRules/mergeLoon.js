@@ -96,7 +96,8 @@ async function getFilesInDir(dir) {
  * @returns {{ header: Object<string,string>, sections: Map<string,string[]> }}
  */
 function parseSplitFile(content) {
-  const lines = content.split('\n');
+  // 拆分文件为 CRLF 换行，按 \r?\n 切分，避免行尾 \r 影响 #! 头解析
+  const lines = content.split(/\r?\n/);
   const header = {};
   const sections = new Map();
   let currentSection = null;
@@ -144,7 +145,8 @@ function trimLines(arr) {
 function extractHosts(lines) {
   const hosts = [];
   for (const line of lines) {
-    const match = line.match(/^hostname\s*=\s*(?:%APPEND%\s*)?(.+)$/i);
+    // 拆分文件为 CRLF 换行，行尾会残留 \r，需先 trim 否则 (.+)$ 无法匹配
+    const match = line.trim().match(/^hostname\s*=\s*(?:%APPEND%\s*)?(.+)$/i);
     if (!match) continue;
     for (const host of match[1].split(',')) {
       const trimmed = host.trim();
