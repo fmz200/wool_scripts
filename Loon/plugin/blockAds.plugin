@@ -10,7 +10,7 @@
 #!system=iOS, iPadOS
 #!system_version = 
 #!loon_version = 3.5.1 (978)
-#!date=2026-12-18 17:48:44
+#!date=2026-12-20 11:26:00
 #!remark=下方的所有规则都标注了对应的hostname，可能存在错误或者遗漏，欢迎反馈。对于无法/可选MITM的hostname都特别做了“如开启可自行添加主机名”提示，如果提示后面没有标注主机名则包含所有主机名，否则只包含提示语后面的主机名。
 #############################################
 # "reject"        策略返回 HTTP 状态码 404,不附带任何额外内容
@@ -8403,7 +8403,7 @@ response if ${url} ~= /^https?:\/\/47\.110\.187\.87\/winterfell\/v2\/getIpByDoma
 
 # > Spotify
 # hostname = *-spclient.spotify.com, spclient.wg.spotify.com
-response if ${url} ~= /^https:\/\/(?:\w+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/(?:bootstrap|user-customization-service)/i then script("https://raw.githubusercontent.com/001ProMax/Surge/refs/heads/main/Script/Spotify.Crack.Dev.js", {${tab}, ${useractivity}}) with tag="Protobuf", timeout=3, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https:\/\/(?:\w+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/(?:bootstrap|user-customization-service)/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/Spotify/Spotify.Crack.Dev.js", {${tab}, ${useractivity}}) with tag="Protobuf", timeout=3, requires_body=true, binary_body_mode=true
 
 
 # >>>>>>>>>>>>>>> ✅ T ✅ <<<<<<<<<<<<<<

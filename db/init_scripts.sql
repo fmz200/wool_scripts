@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS rule_details (
     rule_name   TEXT    NOT NULL PRIMARY KEY,  -- 规则名作为主键
     cn_name     TEXT,                          -- 中文名称（共用）
     part        TEXT,                          -- 分类（共用）
+    type        TEXT,                          -- 规则类型（split/plugin/module/rewrite/filter/config/script/other）
     desc        TEXT,                          -- 详细描述（共用）
     icon        TEXT,                          -- APP图标URL（共用）
     quanx_raw_url TEXT,                        -- QuanX原始链接

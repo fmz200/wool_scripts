@@ -43,6 +43,6 @@ http:
 
 script-providers:
   "Protobuf_16":
-    url: https://raw.githubusercontent.com/001ProMax/Surge/refs/heads/main/Script/Spotify.Crack.Dev.js
+    url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/Spotify/Spotify.Crack.Dev.js
     interval: 86400
 

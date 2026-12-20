@@ -8382,7 +8382,7 @@ script-providers:
     url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/soul/soul_ads.js
     interval: 86400
   "Protobuf_16":
-    url: https://raw.githubusercontent.com/001ProMax/Surge/refs/heads/main/Script/Spotify.Crack.Dev.js
+    url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/Spotify/Spotify.Crack.Dev.js
     interval: 86400
   "淘宝_54":
     url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js
