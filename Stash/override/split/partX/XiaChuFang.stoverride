@@ -21,7 +21,8 @@ http:
 
   mitm:
     - "*.pglstatp-toutiao.com"
-    - "res1.hubcloud.com.cnhostname"
+    - "res1.hubcloud.com.cn"
+    - "api.xiachufang.com"
 
   url-rewrite:
     - >-

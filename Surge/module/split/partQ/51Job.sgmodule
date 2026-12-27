@@ -42,4 +42,4 @@
 去哒 = type=http-response, pattern=^https?:\/\/cupid\.51job(app)?\.com\/open\/my-page\/, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/51job.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% appapi.51job*.com, cupid.51job*.comhostname
+hostname = %APPEND% appapi.51job*.com, cupid.51job*.com, img01.51jobcdn.com

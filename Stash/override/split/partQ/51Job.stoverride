@@ -21,7 +21,8 @@ http:
 
   mitm:
     - "appapi.51job*.com"
-    - "cupid.51job*.comhostname"
+    - "cupid.51job*.com"
+    - "img01.51jobcdn.com"
 
   url-rewrite:
     - >-

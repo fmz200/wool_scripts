@@ -53,4 +53,4 @@ response if ${url} ~= /^https?:\/\/cupid\.51job(app)?\.com\/open\/my-page\//i th
 
 
 [MITM]
-hostname = appapi.51job*.com, cupid.51job*.comhostname = img01.51jobcdn.com, appapi.51job*.com, cupid.51job*.com
+hostname = appapi.51job*.com, cupid.51job*.com, img01.51jobcdn.com

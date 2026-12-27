@@ -27,6 +27,7 @@
 const fs = require('fs').promises;
 const path = require('path');
 const { syncDb } = require('./syncDb.js');
+const { assertValidHosts } = require('./hostUtils.js');
 
 // 定位项目根目录（tools/splitRules/ 往上两级；可用环境变量覆盖，便于无破坏性测试）
 const baseDir = process.env.WOOL_MERGE_BASE_DIR
@@ -324,6 +325,7 @@ async function main() {
     const { header, sections } = parseSplitFile(content);
     const displayName = header.name || ruleName;
     const hosts = extractHosts(sections.get('[MITM]') || []);
+    assertValidHosts(hosts, relativePath);
 
     // 全局 hostname 收集（去重、按首次出现顺序）
     for (const host of hosts) {

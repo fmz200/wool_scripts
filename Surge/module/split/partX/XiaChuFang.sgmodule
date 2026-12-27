@@ -25,4 +25,4 @@
 ^http:\/\/res1\.hubcloud\.com\.cn data-type=text data=" " status-code=200
 
 [MITM]
-hostname = %APPEND% *.pglstatp-toutiao.com, res1.hubcloud.com.cnhostname
+hostname = %APPEND% *.pglstatp-toutiao.com, res1.hubcloud.com.cn, api.xiachufang.com

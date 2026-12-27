@@ -26,6 +26,7 @@
 const fs = require('fs').promises;
 const path = require('path');
 const { syncDb } = require('./syncDb.js');
+const { assertValidHosts } = require('./hostUtils.js');
 
 // 定位项目根目录（tools/splitRules/ 往上两级；可用环境变量覆盖，便于无破坏性测试）
 const baseDir = process.env.WOOL_MERGE_BASE_DIR
@@ -346,6 +347,7 @@ async function main() {
     const content = await fs.readFile(filePath, 'utf-8');
     const relativePath = path.relative(CONFIG.inputDir, filePath);
     const app = parseSplitFile(content, relativePath);
+    assertValidHosts(app.hosts, relativePath);
     usedCategories.add(app.category);
 
     for (const host of app.hosts) {

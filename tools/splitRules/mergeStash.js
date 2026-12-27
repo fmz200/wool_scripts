@@ -18,6 +18,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const yaml = require('js-yaml');
 const { syncDb } = require('./syncDb.js');
+const { assertValidHosts } = require('./hostUtils.js');
 
 const baseDir = process.env.WOOL_MERGE_BASE_DIR
   ? path.resolve(process.env.WOOL_MERGE_BASE_DIR)
@@ -303,6 +304,7 @@ async function main() {
       continue;
     }
 
+    assertValidHosts(asArray(doc.http && doc.http.mitm), relativePath);
     const ruleName = path.basename(filePath, '.stoverride');
     const displayName = doc.name != null ? String(doc.name).trim() : ruleName;
     apps.push({

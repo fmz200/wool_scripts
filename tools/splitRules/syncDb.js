@@ -9,11 +9,17 @@
  *    不会误清 split 目录之外的配置/规则文件（如 Loon/rule/*.list、聚合文件等）。
  * 4. 清理用"置 NULL"而非物理 DELETE，保留 rule_name 主键与公共字段，
  *    避免误删其他工具共用的同一行。
+ * 5. update_time 只增不减：拆分文件的 date（#!date= / YAML date:）比库中值新时才更新，
+ *    各平台共用同一行，因此结果与合并顺序无关；date 缺失或格式不符时保留原值。
+ *    字段无变化时不写库，避免无意义的数据库文件改动。
  */
 
 const fs = require('fs').promises;
 const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
+
+// update_time 按字符串比较新旧，只接受此固定格式
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 /**
  * 递归收集指定目录下指定扩展名的文件
@@ -50,6 +56,20 @@ function defaultExtractName(content) {
     return yamlInline[1].trim().replace(/^["']|["']$/g, '');
   }
   return '';
+}
+
+/**
+ * 从拆分文件内容提取 date（YYYY-MM-DD HH:mm:ss），格式不符返回空串：
+ * - Surge/Loon/QX/Shadowrocket: #!date=
+ * - Stash YAML: date: |- / date:
+ */
+function extractDate(content) {
+  const m = content.match(/^#!date\s*=\s*(.+)$/m)
+    || content.match(/^date:\s*\|-?\s*\r?\n[ \t]+(.+)$/m)
+    || content.match(/^date:\s*(.+)$/m);
+  if (!m) return '';
+  const value = m[1].trim().replace(/^["']|["']$/g, '');
+  return DATE_PATTERN.test(value) ? value : '';
 }
 
 /**
@@ -113,11 +133,12 @@ async function syncDb(cfg) {
 
   try {
     let upserted = 0;
+    let changed = 0;
     let skipped = 0;
     for (const { fullPath, relPath } of files) {
       const ruleName = path.basename(fullPath, outputExt);
       // 优先复用库中已有的规范名（大小写不敏感），避免磁盘小写名与库中大写名产生双行
-      const existingRow = await get(db, 'SELECT rule_name FROM rule_details WHERE rule_name = ? COLLATE NOCASE LIMIT 1', [ruleName]);
+      const existingRow = await get(db, 'SELECT rule_name, update_time FROM rule_details WHERE rule_name = ? COLLATE NOCASE LIMIT 1', [ruleName]);
       const dbRuleName = existingRow ? existingRow.rule_name : ruleName;
       currentNames.add(dbRuleName.toLowerCase());
       currentNames.add(ruleName.toLowerCase());
@@ -139,13 +160,12 @@ async function syncDb(cfg) {
       const upsertVals = [rawUrl, importUrl];
       const extra = (extraRawCol && extraImportCol) ? [{ raw: extraRawCol, import: extraImportCol }] : [];
 
-      const setList = [
-        'cn_name = excluded.cn_name',
-        'part = excluded.part',
-        `${rawCol} = excluded.${rawCol}`,
-        `${importCol} = excluded.${importCol}`,
-        "update_time = datetime('now','localtime')"
-      ];
+      // update_time 只增不减：文件 date 更新才采用；都没有时由 SQL 兜底为当前时间
+      const fileDate = extractDate(content);
+      const dbTime = existingRow ? existingRow.update_time : null;
+      const updateTime = fileDate && (!dbTime || fileDate > dbTime) ? fileDate : dbTime;
+
+      const syncCols = ['cn_name', 'part', rawCol, importCol];
       const insertCols = ['rule_name', 'cn_name', 'part', ...upsertCols];
       const insertPlaceholders = ['?', '?', '?', ...upsertCols.map(() => '?')];
       const insertParams = [dbRuleName, cnName, part, ...upsertVals];
@@ -154,16 +174,22 @@ async function syncDb(cfg) {
         insertCols.push(e.raw, e.import);
         insertPlaceholders.push('?', '?');
         insertParams.push(rawUrl, importUrl);
-        setList.push(`${e.raw} = excluded.${e.raw}`, `${e.import} = excluded.${e.import}`);
+        syncCols.push(e.raw, e.import);
       }
+
+      syncCols.push('update_time');
+      const setList = syncCols.map((c) => `${c} = excluded.${c}`);
+      const changedCond = syncCols.map((c) => `rule_details.${c} IS NOT excluded.${c}`);
 
       const sql = `INSERT INTO rule_details
         (${insertCols.join(', ')}, create_time, update_time)
-        VALUES (${insertPlaceholders.join(', ')}, datetime('now','localtime'), datetime('now','localtime'))
-        ON CONFLICT(rule_name) DO UPDATE SET ${setList.join(', ')}`;
+        VALUES (${insertPlaceholders.join(', ')}, datetime('now','localtime'), COALESCE(?, datetime('now','localtime')))
+        ON CONFLICT(rule_name) DO UPDATE SET ${setList.join(', ')}
+        WHERE ${changedCond.join(' OR ')}`;
 
-      await run(db, sql, insertParams);
+      const result = await run(db, sql, [...insertParams, updateTime]);
       upserted++;
+      if (result.changes) changed++;
     }
 
     // 作用域限定的清理：只处理确实指向本工具 split 目录的记录
@@ -188,7 +214,7 @@ async function syncDb(cfg) {
       cleaned++;
     }
 
-    log(`[syncDb] ${splitRelPath}: upsert ${upserted} 行，跳过 ${skipped} 行，清理缺失 ${cleaned} 行`);
+    log(`[syncDb] ${splitRelPath}: upsert ${upserted} 行（实际变更 ${changed} 行），跳过 ${skipped} 行，清理缺失 ${cleaned} 行`);
   } finally {
     await new Promise((resolve) => db.close(resolve));
   }

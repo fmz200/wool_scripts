@@ -1,0 +1,41 @@
+name: |-
+  财新网
+desc: |-
+  某些APP要清除缓存或者重新安装拦截广告才会生效！
+author: |-
+  奶思
+icon: |-
+  https://github.com/Toperlock/Quantumult/raw/main/icon/Doraemon/Doraemon-1090.png
+category: |-
+  奶思的模块
+homepage: |-
+  https://github.com/fmz200/wool_scripts
+raw-url: |-
+  https://github.com/fmz200/wool_scripts/raw/main/Surge/module/split/partC/Caixin.sgmodule
+tg-channel: |-
+  https://t.me/inaisi
+date: |-
+  2026-11-11 21:17:23
+
+rules:
+  - DOMAIN-SUFFIX,apollo.caixin.com,REJECT
+  - DOMAIN-SUFFIX,logstat.caixin.com,REJECT
+  - DOMAIN-SUFFIX,promote.caixin.com,REJECT
+
+http:
+
+  mitm:
+    - "gg.caixin.com"
+
+  script:
+    - match: ^https?:\/\/gg\.caixin\.com\/s\?z=caixin&op=1&c=3362
+      name: "财新广告_15"
+      type: response
+      require-body: true
+      timeout: 60
+
+script-providers:
+  "财新广告_15":
+    url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/caixin/caixinAd.js
+    interval: 86400
+

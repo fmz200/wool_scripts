@@ -23,6 +23,7 @@
 const fs = require('fs').promises;
 const path = require('path');
 const { syncDb } = require('./syncDb.js');
+const { assertValidHosts } = require('./hostUtils.js');
 const { pinyin } = require('pinyin');
 
 // 定位项目根目录（tools/splitRules/ 往上两级）
@@ -265,6 +266,7 @@ async function main() {
       const relativeDir = path.dirname(relativePath);
       const content = await fs.readFile(filePath, 'utf-8');
       const app = parseModule(content, relativeDir);
+      assertValidHosts(app.hosts, relativePath);
 
       for (const [sec, secLines] of app.sections.entries()) {
         if (!sectionData.has(sec)) sectionData.set(sec, new Map());

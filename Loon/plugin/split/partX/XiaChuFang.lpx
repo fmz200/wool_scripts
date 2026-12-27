@@ -23,4 +23,4 @@ request if ${url} ~= /^http:\/\/res1\.hubcloud\.com\.cn/i then reject(200)
 
 
 [MITM]
-hostname = *.pglstatp-toutiao.com, res1.hubcloud.com.cnhostname = api.xiachufang.com
+hostname = *.pglstatp-toutiao.com, res1.hubcloud.com.cn, api.xiachufang.com

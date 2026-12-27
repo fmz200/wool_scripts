@@ -19,7 +19,7 @@ tag: |-
 system: |-
   ios
 date: |-
-  2026-12-12 23:23:39
+  2026-12-27 17:03:55
 remark: |-
   下方的所有规则都标注了对应的hostname，可能存在错误或者遗漏，欢迎反馈。对于无法/可选MITM的hostname都特别做了“如开启可自行添加主机名”提示，如果提示后面没有标注主机名则包含所有主机名，否则只包含提示语后面的主机名。
 
@@ -465,6 +465,9 @@ rules:
   - DOMAIN-SUFFIX,iad-08.braze.com,REJECT
   - DOMAIN-SUFFIX,bshare.cn,REJECT
   - DOMAIN-SUFFIX,bshare.optimix.asia,REJECT
+  - DOMAIN-SUFFIX,apollo.caixin.com,REJECT
+  - DOMAIN-SUFFIX,logstat.caixin.com,REJECT
+  - DOMAIN-SUFFIX,promote.caixin.com,REJECT
   - DOMAIN-SUFFIX,atrace.chelaile.net.cn,REJECT
   - DOMAIN,logs.chelaile.net.cn,REJECT
   - DOMAIN,ad.chelaile.net.cn,REJECT
@@ -493,6 +496,11 @@ rules:
   - DOMAIN-SUFFIX,metrics.cnn.com,REJECT
   - DOMAIN-SUFFIX,cnn.dyn.cnn.com,REJECT
   - DOMAIN-SUFFIX,i.l.cnn.net,REJECT
+  - DOMAIN-SUFFIX,ad.csdn.net,REJECT
+  - DOMAIN-SUFFIX,counter.csdn.net,REJECT
+  - DOMAIN-SUFFIX,dc.csdn.net,REJECT
+  - DOMAIN-SUFFIX,dc2.csdn.net,REJECT
+  - DOMAIN-SUFFIX,medal.blog.csdn.net,REJECT
   - DOMAIN-SUFFIX,a.dangdang.com,REJECT
   - DOMAIN-SUFFIX,schprompt.dangdang.com,REJECT
   - DOMAIN-SUFFIX,t.dangdang.com,REJECT
@@ -1812,6 +1820,7 @@ rules:
   - DOMAIN-SUFFIX,shaft.jebe.renren.com,REJECT
   - DOMAIN-SUFFIX,xray.jebe.renren.com,REJECT
   - DOMAIN-SUFFIX,ad.weshineapp.com,REJECT
+  - DOMAIN-SUFFIX,wxsnsdythumb.wxs.qq.com,REJECT
   - DOMAIN,acs4baichuan.m.taobao.com,REJECT
   - DOMAIN,adashxgc.ut.taobao.com,REJECT
   - DOMAIN,analytics-api.smzdm.com,REJECT
@@ -2940,6 +2949,7 @@ http:
     - "social.blued.cn"
     - "api.caijingmobile.com"
     - "api3.cls.cn"
+    - "gg.caixin.com"
     - "wrapper.cyapi.cn"
     - "api.caiyunapp.com"
     - "starplucker.cyapi.cn"
@@ -2961,6 +2971,8 @@ http:
     - "fintechappdr.cgws.com"
     - "js-ad.ayximgs.com"
     - "beta-api.crunchyroll.com"
+    - "app-gw.csdn.net"
+    - "gw.csdn.net"
     - "delivery-api.imdada.cn"
     - "se-api.djiits.com"
     - "sdk.alibaba.com.ailbaba.me"
@@ -3370,7 +3382,8 @@ http:
     - "api-access.pangolin-sdk-toutiao?.com"
     - "sf*-fe-tos.pglstatp-toutiao.com"
     - "appapi.51job*.com"
-    - "cupid.51job*.comhostname"
+    - "cupid.51job*.com"
+    - "img01.51jobcdn.com"
     - "api.qbb6.com"
     - "open.qyer.com"
     - "media.qyer.com"
@@ -3408,6 +3421,7 @@ http:
     - "api.gameplus.qq.com"
     - "api.mos.csvw.com"
     - "ios.sspai.com"
+    - "ecard.shenzhentong.com"
     - "homepage-api.smzdm.com"
     - "haojia-api.smzdm.com"
     - "app-api.smzdm.com"
@@ -3601,7 +3615,8 @@ http:
     - "mobwsa.ximalaya.com"
     - "m.ximalaya.com"
     - "mwsa.ximalaya.com"
-    - "res1.hubcloud.com.cnhostname"
+    - "res1.hubcloud.com.cn"
+    - "api.xiachufang.com"
     - "acs.m.goofish.com"
     - "g-acs.m.goofish.com"
     - "*.pipiapps.com"
@@ -4151,6 +4166,12 @@ http:
       ^https?:\/\/fintechappdr\.cgws\.com\/api\/business-operation\/app\/a\/flash\/window\/get\?(?:[^#?&]+&)*type=2 - reject-dict
     - >-
       ^https?:\/\/js-ad\.ayximgs\.com\.ad-universe-cdn\.hzhcbkj\.cn\/xgapp\.php\/v2\/top_notice - reject
+    - >-
+      ^https?:\/\/app-gw\.csdn\.net\/silkroad-api\/api\/v\d\/assemble\/list\/pub\/channel\/app_open_screen_ad - reject
+    - >-
+      ^https?:\/\/app-gw\.csdn\.net\/abtesting\/v2\/getList? - reject
+    - >-
+      ^https?:\/\/gw\.csdn\.net\/cms-app\/v\d+\/home_page\/open_advertisement - reject
     - >-
       ^https?:\/\/delivery-api\.imdada\.cn\/v2_0\/dada\/promote\/imax\?(?:[^#?&]+&)*privacyParam - reject-dict
     - >-
@@ -5411,6 +5432,8 @@ http:
       ^https?:\/\/api\.gameplus\.qq\.com\/community\.OnloadSrv\/GetPreloadScreenInfo - reject-200
     - >-
       https://ios.sspai.com/api/v3/recommend/page/get\?(?:[^#?&]+&)*ad.*ios_home_modal - reject
+    - >-
+      ^https?:\/\/ecard\.shenzhentong\.com\/wxweb\/bwxppub2\/QryAdvertList\.do - reject-200
     - >-
       ^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? - reject-dict
     - >-
@@ -6966,6 +6989,12 @@ http:
       require-body: true
       timeout: 60
 
+    - match: ^https?:\/\/gg\.caixin\.com\/s\?z=caixin&op=1&c=3362
+      name: "财新广告_15"
+      type: response
+      require-body: true
+      timeout: 60
+
     - match: ^https?:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch$
       name: "菜鸟裹裹_26"
       type: response
@@ -8239,6 +8268,9 @@ script-providers:
     interval: 86400
   "blued登录后个人界面广告_17":
     url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/blued.js
+    interval: 86400
+  "财新广告_15":
+    url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/caixin/caixinAd.js
     interval: 86400
   "菜鸟裹裹_26":
     url: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/header.js
