@@ -2,89 +2,136 @@
  * @author fmz200
  * @function X(Twitter)网页版去广告
  * @since 2026-04-26 09:30:00
- * @date 2026-06-17 15:00:00
+ * @date 2026-12-30 15:40:00
  */
 
 const $ = new Env("X(Twitter)网页版去广告");
-let req_url = $request.url;
-let rsp_body = "{}";
-// 检查 $response 是否已定义
-if (typeof $response !== 'undefined' && $response !== null) {
-  // 如果 $response 已定义且不为 null，则使用 $response.body
-  rsp_body = $response.body;
+const reqUrl = typeof $request !== "undefined" && $request && $request.url ? $request.url : "";
+const rspBody = typeof $response !== "undefined" && $response && typeof $response.body === "string" ? $response.body : "";
+
+function isPromotedItemContent(ic) {
+  if (!ic || typeof ic !== "object") return false;
+  if (ic.promotedMetadata) return true;
+  if (ic.tweet_results && ic.tweet_results.result && ic.tweet_results.result.promotedMetadata) {
+    return true;
+  }
+  return false;
 }
 
-let mod_rsp = rsp_body;
-try {
-  mod_rsp = JSON.parse(rsp_body);
-
-  // "为你推荐"页面，"正在关注"页面
-  if (req_url.includes("/HomeTimeline") || req_url.includes("/HomeLatestTimeline")) {
-    if (mod_rsp.data && mod_rsp.data.home && mod_rsp.data.home.home_timeline_urt) {
-      let instructions = mod_rsp.data.home.home_timeline_urt.instructions;
-
-      instructions.forEach((instruction) => {
-        if (instruction.entries) {
-          // 过滤掉所有 Promoted (广告) 条目
-          instruction.entries = instruction.entries.filter((entry) => {
-            const isPromoted = entry.entryId.includes("promoted-tweet") || entry.content?.itemContent?.promotedMetadata;
-            if (isPromoted) {
-              console.log(`❌HomeTimeline去除广告条目：${entry.entryId}`);
-            }
-            return !isPromoted;
-          });
-        }
-      });
-    }
-  }
-
-  // "评论区"广告
-  if (req_url.includes("/TweetDetail")) {
-    let instructions = mod_rsp.data?.threaded_conversation_with_injections_v2?.instructions;
-
-    if (instructions) {
-      instructions.forEach((instruction) => {
-        if (instruction.entries) {
-          instruction.entries = instruction.entries.filter((entry) => {
-            // 1. 检查 Entry 层级是否为广告
-            const isDirectAd = entry.entryId?.includes("promoted") || entry.content?.itemContent?.promotedMetadata;
-            if (isDirectAd) {
-              console.log(`❌TweetDetail去除广告条目1：${entry.entryId}`);
-              return false;
-            }
-
-            // 2. 检查内部嵌套的 Items (常见于详情页推荐或回复区广告)
-            if (entry.content?.items) {
-              entry.content.items = entry.content.items.filter((item) => {
-                const itemContent = item.item?.itemContent || item.itemContent;
-                const isItemAd = item.entryId?.includes("promoted") || itemContent?.promotedMetadata;
-                if (isItemAd) {
-                  console.log(`❌TweetDetail去除广告条目2：${item.entryId}`);
-                }
-                return !isItemAd;
-              });
-
-              // 如果模块内的广告被删光了，则删除整个模块条目
-              if (entry.content.items.length === 0) return false;
-            }
-
-            return true;
-          });
-        }
-      });
-    }
-  }
-} catch (error) {
-  console.log('脚本运行出现错误，部分广告未去除⚠️错误信息：' + error.message);
+function isPromotedEntryId(eid) {
+  if (typeof eid !== "string") return false;
+  return (
+    eid.indexOf("promoted-tweet-") === 0 ||
+    eid.indexOf("promotedTweet-") === 0 ||
+    eid.indexOf("-promoted-tweet-") !== -1 ||
+    eid.indexOf("promoted") !== -1
+  );
 }
 
-/*
-$done()方法参数说明：
-  $done(): 不传任何参数，表示放弃该请求，请求连接会直接断开
-  $done({}): 空js对象，请求继续，任何请求参数不会有任何变化
-  $done({   status:200,   headers:{},   body:"xxx" })
- */
-$.done({body: JSON.stringify(mod_rsp)});
+function isPromotedClientEvent(ce) {
+  return Boolean(
+    ce &&
+      ce.details &&
+      ce.details.timelinesDetails &&
+      ce.details.timelinesDetails.injectionType === "ForYouPromoted"
+  );
+}
+
+function isPromotedPayload(container, entryId) {
+  if (isPromotedEntryId(entryId)) return true;
+  if (!container || typeof container !== "object") return false;
+  if (isPromotedItemContent(container.itemContent)) return true;
+  return isPromotedClientEvent(container.clientEventInfo);
+}
+
+function isPromotedEntry(entry) {
+  return Boolean(entry && typeof entry === "object" && isPromotedPayload(entry.content, entry.entryId));
+}
+
+function isPromotedModuleItem(item) {
+  if (!item || typeof item !== "object") return false;
+  return isPromotedPayload(item.item || item, item.entryId);
+}
+
+function cleanInstructions(instructions) {
+  if (!Array.isArray(instructions)) return 0;
+  let removed = 0;
+  for (const inst of instructions) {
+    if (!inst || typeof inst !== "object") continue;
+    if (Array.isArray(inst.entries)) {
+      const nextEntries = [];
+      for (const entry of inst.entries) {
+        if (isPromotedEntry(entry)) {
+          removed += 1;
+          console.log(`❌去除广告条目：${entry.entryId || "unknown"}`);
+          continue;
+        }
+        const content = entry && entry.content;
+        if (content && Array.isArray(content.items)) {
+          const beforeItems = content.items.length;
+          content.items = content.items.filter((m) => {
+            const hit = isPromotedModuleItem(m);
+            if (hit) {
+              console.log(`❌去除模块内广告条目：${m.entryId || "unknown"}`);
+            }
+            return !hit;
+          });
+          const itemRemoved = beforeItems - content.items.length;
+          removed += itemRemoved;
+          if (itemRemoved > 0 && content.items.length === 0) {
+            continue;
+          }
+        }
+        nextEntries.push(entry);
+      }
+      inst.entries = nextEntries;
+    }
+    if (Array.isArray(inst.moduleItems)) {
+      const beforeModules = inst.moduleItems.length;
+      inst.moduleItems = inst.moduleItems.filter((m) => !isPromotedModuleItem(m));
+      removed += beforeModules - inst.moduleItems.length;
+    }
+  }
+  return removed;
+}
+
+function walkAndClean(node) {
+  if (!node || typeof node !== "object") return 0;
+  let removed = 0;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      removed += walkAndClean(item);
+    }
+    return removed;
+  }
+  if (Array.isArray(node.instructions)) {
+    removed += cleanInstructions(node.instructions);
+  }
+  for (const [key, val] of Object.entries(node)) {
+    if (key === "instructions") continue;
+    if (val && typeof val === "object") {
+      removed += walkAndClean(val);
+    }
+  }
+  return removed;
+}
+
+if (!rspBody) {
+  $.done({});
+} else {
+  let doneArg = {};
+  try {
+    const data = JSON.parse(rspBody);
+    const removed = walkAndClean(data);
+    if (removed > 0) {
+      console.log(`✅已移除 ${removed} 条 X 推广广告 (${reqUrl})`);
+      doneArg = { body: JSON.stringify(data) };
+    }
+  } catch (error) {
+    console.log("脚本运行出现错误，部分广告未去除⚠️错误信息：" + error.message);
+  }
+  $.done(doneArg);
+}
 
 
 /*********************************** ENV *************************************/

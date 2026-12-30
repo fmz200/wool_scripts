@@ -15,15 +15,16 @@ raw-url: |-
 tg-channel: |-
   https://t.me/inaisi
 date: |-
-  2026-04-26 09:30:00
+  2026-12-30 15:40:00
 
 http:
 
   mitm:
     - "x.com"
+    - "twitter.com"
 
   script:
-    - match: ^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail)
+    - match: ^https?:\/\/(x|twitter)\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|UserTweets|UserTweetsAndReplies|TweetDetail|SearchTimeline|ListLatestTweetsTimeline|ExplorePage|CommunityTweetsTimeline)
       name: "X网页版去广告_14"
       type: response
       require-body: true

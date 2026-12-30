@@ -8,10 +8,10 @@
 #!tg-channel=https://t.me/inaisi
 #!tag=去广告, X, 奶思
 #!system=iOS, iPadOS
-#!date=2026-04-26 09:30:00
+#!date=2026-12-30 15:40:00
 #############################################
 
 
-^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail) url script-response-body https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js
+^https?:\/\/(x|twitter)\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|UserTweets|UserTweetsAndReplies|TweetDetail|SearchTimeline|ListLatestTweetsTimeline|ExplorePage|CommunityTweetsTimeline) url script-response-body https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js
 
-hostname = x.com
+hostname = x.com, twitter.com
