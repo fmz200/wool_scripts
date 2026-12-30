@@ -7,7 +7,7 @@
 #!raw-url=https://github.com/fmz200/wool_scripts/raw/main/Surge/module/split/partX/XWebAds.sgmodule
 #!tg-channel=https://t.me/inaisi
 #!tag=去广告, X, 奶思
-#!date=2026-04-26 09:30:00
+#!date=2026-12-30 15:40:00
 
 
 # [Body Rewrite]
@@ -15,7 +15,7 @@
 # http-response-jq ^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/HomeTimeline '.data.home.home_timeline_urt.instructions[]?.entries |= map(select(.content.itemContent.promotedMetadata == null and (.entryId | startswith("promoted-tweet-") | not)))'
 
 [Script]
-X网页版去广告 = type=http-response, pattern=^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js, requires-body=true
+X网页版去广告 = type=http-response, pattern=^https?:\/\/(x|twitter)\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|UserTweets|UserTweetsAndReplies|TweetDetail|SearchTimeline|ListLatestTweetsTimeline|ExplorePage|CommunityTweetsTimeline), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js, requires-body=true
 
 [MITM]
-hostname = %APPEND% x.com
+hostname = %APPEND% x.com, twitter.com
